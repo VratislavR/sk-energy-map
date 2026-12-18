@@ -13,14 +13,16 @@ export const parseMW = (v) => {
 };
 
 const fc = (features) => ({ type: 'FeatureCollection', features });
+const r5 = (x) => Math.round(x * 1e5) / 1e5; // ~1 m, keeps lines.json small
+const clean = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v != null && v !== ''));
 
 export function lines(osm) {
   return fc(osm.elements
     .filter((e) => e.type === 'way' && e.geometry?.length > 1)
     .map(({ id, tags = {}, geometry }) => ({
       type: 'Feature',
-      geometry: { type: 'LineString', coordinates: geometry.map((p) => [p.lon, p.lat]) },
-      properties: { id, kv: maxKv(tags.voltage), name: tags.name, operator: tags.operator, voltage: tags.voltage, cables: tags.cables, line: tags.power },
+      geometry: { type: 'LineString', coordinates: geometry.map((p) => [r5(p.lon), r5(p.lat)]) },
+      properties: clean({ id, kv: maxKv(tags.voltage), name: tags.name, operator: tags.operator, voltage: tags.voltage, cables: tags.cables, line: tags.power }),
     })));
 }
 
@@ -30,12 +32,12 @@ export function points(osm) {
     .filter(({ c }) => c)
     .map(({ e: { id, type, tags = {} }, c }) => ({
       type: 'Feature',
-      geometry: { type: 'Point', coordinates: [c.lon, c.lat] },
-      properties: {
+      geometry: { type: 'Point', coordinates: [r5(c.lon), r5(c.lat)] },
+      properties: clean({
         id: `${type}/${id}`,
         kind: tags.power === 'plant' ? 'plant' : tags.power === 'substation' ? 'substation' : 'datacenter',
         name: tags.name, operator: tags.operator, kv: maxKv(tags.voltage),
         source: tags['plant:source'], mw: parseMW(tags['plant:output:electricity']),
-      },
+      }),
     })));
 }
