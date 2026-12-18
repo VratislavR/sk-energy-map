@@ -1,4 +1,4 @@
-// Runs in GitHub Actions: downloads OSM grid data + day-ahead prices into data/.
+// Runs daily in GitHub Actions: downloads OSM grid data into data/.
 import { writeFile, mkdir } from 'node:fs/promises';
 import { lines, points } from './osm2geojson.mjs';
 
@@ -32,16 +32,3 @@ const p = points(await overpass('(nwr["power"~"^(plant|substation)$"](area.a);nw
 await save('lines', l);
 await save('points', p);
 console.log(`lines: ${l.features.length}, points: ${p.features.length}`);
-
-// Prices are optional: on failure keep the previous file.
-try {
-  const bzn = process.env.BZN || 'SK';
-  const r = await fetch(`https://api.energy-charts.info/price?bzn=${bzn}`, { headers: UA });
-  if (!r.ok) throw new Error(`energy-charts ${r.status}`);
-  const { unix_seconds: t, price, unit } = await r.json();
-  if (!Array.isArray(t) || t.length !== price?.length) throw new Error('unexpected price payload');
-  await save('prices', { bzn, unit, updated: new Date().toISOString(), points: t.map((s, i) => [s, price[i]]) });
-  console.log(`prices: ${t.length}`);
-} catch (err) {
-  console.warn(`prices skipped: ${err.message}`);
-}
