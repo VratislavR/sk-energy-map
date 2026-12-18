@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Energetická mapa Slovenska</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<style>
+  :root { --bg: #0f172a; --fg: #e2e8f0; --muted: #94a3b8; --card: #1e293b; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font: 14px/1.4 system-ui, sans-serif; }
+  #map { position: absolute; inset: 0; }
+  #panel { position: absolute; top: 12px; left: 12px; width: 300px; max-height: calc(100% - 24px); overflow: auto;
+    background: var(--bg); color: var(--fg); border-radius: 10px; padding: 14px; box-shadow: 0 4px 20px #0006; }
+  h1 { font-size: 16px; margin: 0 0 10px; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 14px 0 6px; }
+  label { display: flex; align-items: center; gap: 8px; padding: 4px 0; cursor: pointer; }
+  input { accent-color: #38bdf8; width: 16px; height: 16px; }
+  .sw { width: 14px; height: 4px; border-radius: 2px; display: inline-block; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .legend { display: grid; grid-template-columns: auto 1fr auto 1fr; gap: 4px 8px; align-items: center; color: var(--muted); font-size: 12px; }
+  .stats { display: flex; gap: 8px; }
+  .stat { flex: 1; background: var(--card); border-radius: 6px; padding: 6px; text-align: center; }
+  .stat b { display: block; font-size: 16px; }
+  .stat span { color: var(--muted); font-size: 11px; }
+  #chart { width: 100%; height: 90px; margin-top: 8px; }
+  small, .src { color: var(--muted); font-size: 11px; }
+  a { color: #38bdf8; }
+  #toggle { display: none; }
+  .maplibregl-popup-content table { border-collapse: collapse; font-size: 12px; }
+  .maplibregl-popup-content td { padding: 1px 6px 1px 0; vertical-align: top; }
+  @media (max-width: 600px) {
+    #panel { width: auto; right: 12px; max-height: 50%; }
+    #panel.closed > :not(h1) { display: none; }
+    #toggle { display: inline; float: right; background: none; border: 0; color: var(--fg); font-size: 16px; min-width: 44px; min-height: 32px; }
+  }
+</style>
+</head>
+<body>
+<div id="map" role="region" aria-label="Mapa"></div>
+<aside id="panel">
+  <h1>⚡ Energetická mapa SK <button id="toggle" aria-label="Zobraziť alebo skryť panel">☰</button></h1>
+
+  <h2>Vrstvy</h2>
+  <label><input type="checkbox" data-layer="lines" checked> Vedenia</label>
+  <label><input type="checkbox" data-layer="substations" checked> Rozvodne</label>
+  <label><input type="checkbox" data-layer="plants" checked> Elektrárne</label>
+  <label><input type="checkbox" data-layer="datacenters" checked> Dátové centrá</label>
+
+  <h2>Napätie</h2>
+  <div class="legend">
+    <span class="sw" style="background:#e15759"></span>400 kV
+    <span class="sw" style="background:#59a14f"></span>220 kV
+    <span class="sw" style="background:#4e79a7"></span>110 kV
+    <span class="sw" style="background:#9ca3af"></span>&lt; 110 kV / neznáme
+  </div>
+
+  <h2>Zdroj elektrárne</h2>
+  <div class="legend" id="srcLegend"></div>
+
+  <h2>Day-ahead cena <span id="bzn"></span></h2>
+  <div class="stats">
+    <div class="stat"><b id="pNow">–</b><span>teraz</span></div>
+    <div class="stat"><b id="pMin">–</b><span>min</span></div>
+    <div class="stat"><b id="pMax">–</b><span>max</span></div>
+  </div>
+  <svg id="chart" role="img" aria-label="Graf ceny elektriny"></svg>
+  <small id="pUnit"></small>
+
+  <p class="src">Dáta: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> prispievatelia (ODbL),
+    ceny <a href="https://energy-charts.info">Energy-Charts</a>, podklad <a href="https://openfreemap.org">OpenFreeMap</a>.
+    <br>Aktualizované: <span id="updated">–</span></p>
+</aside>
+<script src="app.js"></script>
+</body>
+</html>

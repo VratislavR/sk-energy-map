@@ -1,0 +1,24 @@
+name: update-data
+on:
+  schedule:
+    - cron: '17 13 * * *' # day-ahead results are published around noon CET
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency: update-data
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test scripts/osm2geojson.test.mjs
+      - run: node scripts/fetch-data.mjs
+      - name: Commit data
+        run: |
+          git config user.name github-actions
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add data
+          git diff --cached --quiet || (git commit -m "data: update" && git push)
