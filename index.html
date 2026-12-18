@@ -28,6 +28,12 @@
   small, .src { color: var(--muted); font-size: 11px; }
   a { color: #38bdf8; }
   #toggle { display: none; }
+  .mix { display: grid; grid-template-columns: 1fr 2fr auto; gap: 3px 8px; align-items: center; font-size: 12px; }
+  .mix i { display: block; height: 8px; border-radius: 4px; background: #38bdf8; }
+  .mix span:last-child, .mix b { text-align: right; font-variant-numeric: tabular-nums; }
+  .flow { font: 600 12px system-ui, sans-serif; padding: 3px 8px; border-radius: 12px; color: #fff; white-space: nowrap;
+    box-shadow: 0 1px 4px #0005; }
+  .flow.ex { background: #ea580c; } .flow.im { background: #2563eb; }
   .maplibregl-popup-content table { border-collapse: collapse; font-size: 12px; }
   .maplibregl-popup-content td { padding: 1px 6px 1px 0; vertical-align: top; }
   @media (max-width: 600px) {
@@ -59,6 +65,16 @@
   <h2>Zdroj elektrárne</h2>
   <div class="legend" id="srcLegend"></div>
 
+  <h2>Cezhraničné toky <span id="flowT"></span></h2>
+  <div class="stats">
+    <div class="stat"><b id="fNet">–</b><span id="fNetL">saldo</span></div>
+    <div class="stat"><b id="fLoad">–</b><span>spotreba</span></div>
+  </div>
+  <small><span class="flow ex">export</span> <span class="flow im">import</span> na mape, v GW</small>
+
+  <h2>Výroba teraz <span id="mixT"></span></h2>
+  <div class="mix" id="mix"></div>
+
   <h2>Day-ahead cena <span id="bzn"></span></h2>
   <div class="stats">
     <div class="stat"><b id="pNow">–</b><span>teraz</span></div>
@@ -69,7 +85,7 @@
   <small id="pUnit"></small>
 
   <p class="src">Dáta: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> prispievatelia (ODbL),
-    ceny <a href="https://energy-charts.info">Energy-Charts</a>, podklad <a href="https://openfreemap.org">OpenFreeMap</a>.
+    ceny, toky a výroba <a href="https://energy-charts.info">Energy-Charts</a> (ENTSO-E), podklad <a href="https://openfreemap.org">OpenFreeMap</a>.
     <br>Aktualizované: <span id="updated">–</span></p>
 </aside>
 <script src="app.js"></script>

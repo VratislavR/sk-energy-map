@@ -54,9 +54,48 @@ map.on('load', async () => {
     LAYERS[cb.dataset.layer].forEach((_, i) => map.setLayoutProperty(`${cb.dataset.layer}-${i}`, 'visibility', cb.checked ? 'visible' : 'none'))));
 });
 
+const getJSON = (f) => fetch(`data/${f}.json`).then((r) => (r.ok ? r.json() : Promise.reject(r.status)));
+const time = (t) => new Date(t * 1000).toLocaleTimeString('sk-SK', { hour: '2-digit', minute: '2-digit' });
+const num = (v, d = 0) => v.toLocaleString('sk-SK', { maximumFractionDigits: d, minimumFractionDigits: d });
+
+// Label positions near the main interconnectors on each border.
+const BORDERS = { 'Czech Republic': ['CZ', [17.35, 48.95]], Poland: ['PL', [20.2, 49.45]],
+  Hungary: ['HU', [19.3, 47.98]], Ukraine: ['UA', [22.35, 48.62]] };
+
+getJSON('flows').then(({ t, flows }) => {
+  let net = 0;
+  for (const [name, gw] of Object.entries(flows)) {
+    net += gw;
+    const [code, at] = BORDERS[name] ?? [];
+    if (!at) continue;
+    const el = document.createElement('div');
+    el.className = `flow ${gw < 0 ? 'ex' : 'im'}`;
+    el.textContent = gw < 0 ? `SK → ${code} ${num(-gw, 2)}` : `${code} → SK ${num(gw, 2)}`;
+    el.title = `${name}: ${gw < 0 ? 'export' : 'import'} ${num(Math.abs(gw), 3)} GW (${time(t)})`;
+    new maplibregl.Marker({ element: el }).setLngLat(at).addTo(map);
+  }
+  document.getElementById('fNet').textContent = `${num(Math.abs(net), 2)} GW`;
+  document.getElementById('fNetL').textContent = net < 0 ? 'čistý export' : 'čistý import';
+  document.getElementById('flowT').textContent = `(${time(t)})`;
+}).catch(() => { document.getElementById('flowT').textContent = '– nedostupné'; });
+
+const MIX_SK = { Nuclear: 'jadro', 'Hydro Run-of-River': 'voda prietoková', 'Hydro water reservoir': 'voda nádrž',
+  'Hydro pumped storage': 'prečerpávacia', 'Fossil gas': 'plyn', 'Fossil brown coal / lignite': 'hnedé uhlie',
+  'Fossil hard coal': 'čierne uhlie', 'Fossil oil': 'ropa', Biomass: 'biomasa', 'Wind onshore': 'vietor', Solar: 'slnko',
+  Others: 'iné', 'Other renewables': 'iné OZE', Waste: 'odpad', Geothermal: 'geotermálna' };
+getJSON('mix').then(({ t, load, mix }) => {
+  const rows = Object.entries(mix).sort((a, b) => b[1] - a[1]);
+  const total = rows.reduce((s, [, v]) => s + v, 0);
+  document.getElementById('mix').innerHTML = rows.map(([k, v]) => `<span>${esc(MIX_SK[k] ?? k)}</span>`
+    + `<i style="width:${((v / total) * 100).toFixed(1)}%"></i><span>${num(v)} MW</span>`).join('')
+    + `<b>spolu</b><span></span><b>${num(total)} MW</b>`;
+  document.getElementById('fLoad').textContent = `${num(load / 1000, 2)} GW`;
+  document.getElementById('mixT').textContent = `(${time(t)})`;
+}).catch(() => { document.getElementById('mixT').textContent = '– nedostupné'; });
+
 document.getElementById('toggle').onclick = () => document.getElementById('panel').classList.toggle('closed');
 
-fetch('data/prices.json').then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then(({ bzn, unit, updated, points }) => {
+getJSON('prices').then(({ bzn, unit, updated, points }) => {
   const vals = points.map(([, p]) => p).filter((p) => p != null);
   const now = Date.now() / 1000;
   const cur = [...points].reverse().find(([t]) => t <= now)?.[1];
