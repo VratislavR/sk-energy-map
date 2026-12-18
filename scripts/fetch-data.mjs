@@ -2,14 +2,25 @@
 import { writeFile, mkdir } from 'node:fs/promises';
 import { lines, points } from './osm2geojson.mjs';
 
-const OVERPASS = process.env.OVERPASS_URL || 'https://overpass-api.de/api/interpreter';
+const SERVERS = process.env.OVERPASS_URL ? [process.env.OVERPASS_URL]
+  : ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
 const UA = { 'User-Agent': 'sk-energy-map (GitHub Actions)' };
 const AREA = 'area["ISO3166-1"="SK"][admin_level=2]->.a;';
 
+// Public Overpass servers are often busy (429/502/504): try each server, 3 rounds with backoff.
 async function overpass(q) {
-  const r = await fetch(OVERPASS, { method: 'POST', headers: UA, body: new URLSearchParams({ data: `[out:json][timeout:300];${AREA}${q}` }) });
-  if (!r.ok) throw new Error(`Overpass ${r.status}: ${(await r.text()).slice(0, 200)}`);
-  return r.json();
+  const body = new URLSearchParams({ data: `[out:json][timeout:300];${AREA}${q}` });
+  for (let round = 0; ; round++) {
+    for (const url of SERVERS) {
+      try {
+        const r = await fetch(url, { method: 'POST', headers: UA, body });
+        if (r.ok) return await r.json();
+        console.warn(`${url}: ${r.status} ${(await r.text()).slice(0, 100)}`);
+      } catch (err) { console.warn(`${url}: ${err.message}`); }
+    }
+    if (round === 2) throw new Error('all Overpass servers failed');
+    await new Promise((res) => setTimeout(res, 60_000 * (round + 1)));
+  }
 }
 
 const save = (name, obj) => writeFile(`data/${name}.json`, JSON.stringify(obj));
