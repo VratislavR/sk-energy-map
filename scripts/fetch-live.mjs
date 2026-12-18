@@ -1,10 +1,9 @@
-// Runs hourly in GitHub Actions: Energy-Charts prices, cross-border flows, generation mix -> data/.
+// Runs hourly in GitHub Actions: Energy-Charts cross-border flows, generation mix -> data/.
 // Each file is optional: on failure the previous version stays committed.
 import { writeFile, mkdir } from 'node:fs/promises';
 import { latestFlows, latestMix } from './energy-charts.mjs';
 
 const UA = { 'User-Agent': 'sk-energy-map (GitHub Actions)' };
-const BZN = process.env.BZN || 'SK';
 await mkdir('data', { recursive: true });
 
 async function job(name, path, build) {
@@ -20,7 +19,5 @@ async function job(name, path, build) {
   }
 }
 
-await job('prices', `price?bzn=${BZN}`, ({ unix_seconds: t, price, unit }) =>
-  Array.isArray(t) && t.length === price?.length ? { bzn: BZN, unit, points: t.map((s, i) => [s, price[i]]) } : null);
 await job('flows', 'cbpf?country=sk', latestFlows);
 await job('mix', 'public_power?country=sk', latestMix);

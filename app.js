@@ -62,7 +62,7 @@ const num = (v, d = 0) => v.toLocaleString('sk-SK', { maximumFractionDigits: d, 
 const BORDERS = { 'Czech Republic': ['CZ', [17.35, 48.95]], Poland: ['PL', [20.2, 49.45]],
   Hungary: ['HU', [19.3, 47.98]], Ukraine: ['UA', [22.35, 48.62]] };
 
-getJSON('flows').then(({ t, flows }) => {
+getJSON('flows').then(({ t, flows, updated }) => {
   let net = 0;
   for (const [name, gw] of Object.entries(flows)) {
     net += gw;
@@ -77,6 +77,7 @@ getJSON('flows').then(({ t, flows }) => {
   document.getElementById('fNet').textContent = `${num(Math.abs(net), 2)} GW`;
   document.getElementById('fNetL').textContent = net < 0 ? 'čistý export' : 'čistý import';
   document.getElementById('flowT').textContent = `(${time(t)})`;
+  document.getElementById('updated').textContent = new Date(updated).toLocaleString('sk-SK');
 }).catch(() => { document.getElementById('flowT').textContent = '– nedostupné'; });
 
 const MIX_SK = { Nuclear: 'jadro', 'Hydro Run-of-River': 'voda prietoková', 'Hydro water reservoir': 'voda nádrž',
@@ -94,24 +95,3 @@ getJSON('mix').then(({ t, load, mix }) => {
 }).catch(() => { document.getElementById('mixT').textContent = '– nedostupné'; });
 
 document.getElementById('toggle').onclick = () => document.getElementById('panel').classList.toggle('closed');
-
-getJSON('prices').then(({ bzn, unit, updated, points }) => {
-  const vals = points.map(([, p]) => p).filter((p) => p != null);
-  const now = Date.now() / 1000;
-  const cur = [...points].reverse().find(([t]) => t <= now)?.[1];
-  const fmt = (v) => (v == null ? '–' : v.toFixed(0));
-  Object.entries({ pNow: cur, pMin: Math.min(...vals), pMax: Math.max(...vals) }).forEach(([id, v]) => { document.getElementById(id).textContent = fmt(v); });
-  document.getElementById('bzn').textContent = `(${bzn})`;
-  document.getElementById('pUnit').textContent = unit;
-  document.getElementById('updated').textContent = new Date(updated).toLocaleString('sk-SK');
-  const svg = document.getElementById('chart');
-  const W = 300, H = 90, t0 = points[0][0], t1 = points.at(-1)[0];
-  const lo = Math.min(0, ...vals), hi = Math.max(...vals) || 1;
-  const x = (t) => ((t - t0) / (t1 - t0 || 1)) * W, y = (p) => H - ((p - lo) / (hi - lo || 1)) * H;
-  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  svg.setAttribute('preserveAspectRatio', 'none');
-  const d = points.filter(([, p]) => p != null).map(([t, p], i) => `${i ? 'L' : 'M'}${x(t).toFixed(1)},${y(p).toFixed(1)}`).join('');
-  svg.innerHTML = `<line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="#475569" stroke-dasharray="3"/>`
-    + `<line x1="${x(now)}" x2="${x(now)}" y1="0" y2="${H}" stroke="#64748b"/>`
-    + `<path d="${d}" fill="none" stroke="#38bdf8" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
-}).catch(() => { document.getElementById('pUnit').textContent = 'Ceny zatiaľ nie sú k dispozícii.'; });
